@@ -134,8 +134,7 @@ def main() -> None:
         screen_start=args.screen_start, screen_end=args.screen_end,
         expect_series=expected,
     )
-    # index=True reproduces the legacy panel's explicit leading index column.
-    out.to_csv(ensure_parent(args.out), index=True, index_label="index")
+    out.to_csv(ensure_parent(args.out), index=False)
     screen.to_csv(ensure_parent(args.screen_out), index=False)
     print(f"wrote {len(out):,} panel rows ({out[['Latin','Area']].drop_duplicates().shape[0]} series) to {args.out}")
     print(f"wrote panel-screen audit to {args.screen_out}")
