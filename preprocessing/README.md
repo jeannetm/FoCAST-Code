@@ -95,6 +95,13 @@ python -m preprocessing.verify_panel \
 
 The verifier reports the exact SHA-256 match separately from structural and shared-field equality.
 
+## Validated source snapshots
+
+The following source files were validated directly against the frozen publication panel:
+
+- ICES Official Nominal Catches 2006-2024: SHA-256 `e30f8bb55130d91d2089f139628f3cf6ce678e7de0f5a89d9753f721de9b4b1c`
+- NOAA ERSSTv6 monthly NetCDF: SHA-256 `afe81239648e7ececb4bf85a5d0791bc824dd3624f6ac2d6e86bf756d47d8c73`
+
 ## Validation against the frozen panel
 
 Using the exact official ICES 2006-2024 catch file, the reconstructed catch aggregation reproduces all 103 species-region official-catch series in the frozen panel for 2006-2024, including the reported/strict confidentiality behavior. Using the archived 169-rectangle footprint and the ERSSTv6 NetCDF used in the study, the recovered masked-bilinear interpolation reproduces the frozen area-level SST series to machine precision in both open-water and coastal validation cases. The original monolithic preprocessing script is still not preserved, so the release remains a reconstructed implementation, but the previously uncertain ERSST interpolation behavior is now resolved.
