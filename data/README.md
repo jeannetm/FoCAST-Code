@@ -1,0 +1,36 @@
+# Data used by the FoCAST experiments
+
+The publication code expects the frozen analysis panel at:
+
+`data/modeling_panel_main_224series_1983_2024.csv`
+
+The file used for the reported experiments has SHA-256:
+
+`810f9f6ce0506c6204a064c4e34e83a59a4046a70975dbec483c85c911f6cda4`
+
+It contains 224 species-area time series spanning 1983-2024. The columns used by the released forecasting code include:
+
+- `Latin`
+- `Area`
+- `CatchRegion`
+- `Year`
+- `log1p_biomass_index`
+- `log1p_catch_lag1_reported`
+- `catch_tons_reported`
+- `sst_lag1_footprint_c`
+- `sst_footprint_c`
+
+The full frozen panel also contains provenance and auxiliary fields.
+
+## Provenance
+
+The analysis panel was constructed from the public sources cited in the paper:
+
+- ICES DATRAS Q1 trawl/length-frequency data for the biomass index;
+- FishBase species-specific length-weight coefficients;
+- reported commercial catch;
+- ERSSTv5 sea-surface temperature.
+
+The raw-source-to-panel preprocessing pipeline is not included in this repository. The publication experiments begin from the frozen prepared panel above.
+
+The eight series used for counterfactual evaluation are listed in `selected_series.csv`.
