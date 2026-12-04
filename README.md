@@ -41,6 +41,8 @@ The frozen publication runs used:
 - NeuralForecast 3.3.0
 - PyTorch 2.14.1
 
+The original Python 3.11 environment additionally constrained NumPy to `>=1.26,<3.0`, pandas to `>=2.2,<3.0`, and statsmodels to `>=0.14,<0.15`. Their exact installed patch versions were not recorded. The release also constrains SciPy to the Python-3.11-compatible 1.17 series to avoid future solver-version drift.
+
 Install the required packages with:
 
 ```bash
@@ -50,7 +52,7 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-For the closest reproduction, use Python 3.11 and the versions above. Generated metadata files record the runtime environment used by each run.
+For the closest reproduction, use Python 3.11 and the constraints in `requirements.txt`. Generated metadata files record the core runtime environment used by each run.
 
 ## Data
 
