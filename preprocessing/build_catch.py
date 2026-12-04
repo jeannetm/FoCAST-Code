@@ -10,6 +10,9 @@ import pandas as pd
 from .common import clean_text, ensure_parent, find_column, parse_numeric_token, read_tables
 
 
+DEFAULT_SPECIES_MAP = Path(__file__).with_name("species_code_mapping.csv")
+
+
 def _region(value: object) -> str | None:
     # ICES divisions may appear as 27.4.a, 27.4a, or similar punctuation variants.
     text = re.sub(r"[^a-z0-9]+", "", str(value).strip().lower())
@@ -31,13 +34,39 @@ def _to_long(df: pd.DataFrame) -> pd.DataFrame:
     return df.melt(id_vars=id_cols, value_vars=year_cols, var_name="Year", value_name="raw_value")
 
 
-def _prepare_source(df: pd.DataFrame, source: str, start_year: int, end_year: int) -> pd.DataFrame:
+def _load_species_map(path: str | Path) -> pd.DataFrame:
+    m = pd.read_csv(path)
+    code_col = find_column(m, ["SpeciesCode", "Code", "ASFISCode", "Species"])
+    latin_col = find_column(m, ["Latin", "ScientificName", "Scientific name"])
+    out = m[[code_col, latin_col]].copy()
+    out.columns = ["SpeciesCode", "Latin"]
+    out["SpeciesCode"] = clean_text(out["SpeciesCode"]).str.upper()
+    out["Latin"] = clean_text(out["Latin"])
+    if out["SpeciesCode"].duplicated().any() or out["Latin"].duplicated().any():
+        raise ValueError("Species mapping must be one-to-one between ICES code and Latin name")
+    return out
+
+
+def _prepare_source(
+    df: pd.DataFrame,
+    source: str,
+    start_year: int,
+    end_year: int,
+    species_map: pd.DataFrame,
+) -> pd.DataFrame:
     long = _to_long(df)
-    species_col = find_column(long, ["ScientificName", "Scientific name", "Latin", "TaxonName", "Species"])
+    scientific_col = find_column(long, ["ScientificName", "Scientific name", "Latin", "TaxonName"], required=False)
+    species_col = find_column(long, ["Species", "SpeciesCode", "Code"], required=scientific_col is None)
     area_col = find_column(long, ["Area", "Division", "ICESArea", "Subarea"])
     country_col = find_column(long, ["Country", "CountryCode", "ReportingCountry", "Flag"], required=False)
 
-    long["Latin"] = clean_text(long[species_col])
+    if scientific_col is not None:
+        long["Latin"] = clean_text(long[scientific_col])
+        long = long[long["Latin"].isin(species_map["Latin"])].copy()
+    else:
+        long["SpeciesCode"] = clean_text(long[species_col]).str.upper()
+        long = long.merge(species_map, on="SpeciesCode", how="inner", validate="many_to_one")
+
     long["Region"] = long[area_col].map(_region)
     long["Year"] = pd.to_numeric(long["Year"], errors="coerce")
     long = long[long["Region"].notna() & long["Year"].between(start_year, end_year)].copy()
@@ -77,11 +106,19 @@ def _prepare_source(df: pd.DataFrame, source: str, start_year: int, end_year: in
     return pd.DataFrame(rows)
 
 
-def build_catch(historical_paths: list[str], official_paths: list[str], *, start_year: int = 1982, end_year: int = 2024) -> pd.DataFrame:
+def build_catch(
+    historical_paths: list[str],
+    official_paths: list[str],
+    *,
+    species_map_path: str | Path = DEFAULT_SPECIES_MAP,
+    start_year: int = 1982,
+    end_year: int = 2024,
+) -> pd.DataFrame:
+    species_map = _load_species_map(species_map_path)
     hist_raw = read_tables(historical_paths)
     off_raw = read_tables(official_paths)
-    hist = _prepare_source(hist_raw, "historical_1950_2010", start_year, min(end_year, 2010))
-    off = _prepare_source(off_raw, "official_2006_2024", max(start_year, 2006), end_year)
+    hist = _prepare_source(hist_raw, "historical_1950_2010", start_year, min(end_year, 2010), species_map)
+    off = _prepare_source(off_raw, "official_2006_2024", max(start_year, 2006), end_year, species_map)
 
     # Frozen precedence: historical source through 2005, official source from 2006.
     hist = hist[hist["Year"].le(2005)].copy()
@@ -98,11 +135,18 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Reconstruct annual ICES nominal catch series used by FoCAST.")
     p.add_argument("--historical", nargs="+", required=True, help="HistoricalLandings1950-2010 CSV/ZIP file(s).")
     p.add_argument("--official", nargs="+", required=True, help="OfficialNominalCatches CSV/ZIP file(s), through 2024 for the frozen study.")
+    p.add_argument("--species-map", default=str(DEFAULT_SPECIES_MAP), help="ICES three-letter species-code to Latin-name mapping.")
     p.add_argument("--out", required=True)
     p.add_argument("--start-year", type=int, default=1982)
     p.add_argument("--end-year", type=int, default=2024)
     args = p.parse_args()
-    out = build_catch(args.historical, args.official, start_year=args.start_year, end_year=args.end_year)
+    out = build_catch(
+        args.historical,
+        args.official,
+        species_map_path=args.species_map,
+        start_year=args.start_year,
+        end_year=args.end_year,
+    )
     out.to_csv(ensure_parent(args.out), index=False)
     print(f"wrote {len(out):,} catch rows to {args.out}")
 
