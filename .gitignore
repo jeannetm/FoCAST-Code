@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 .DS_Store
+raw/
 outputs/
 neuralforecast_*_checkpoints/
 *.log
