@@ -1,0 +1,101 @@
+# Reconstructed raw-data preprocessing
+
+This directory reconstructs the raw-data-to-modeling-panel workflow used for the FoCAST fisheries experiments from the archived build artifacts and frozen panel audits preserved with the study. The original standalone preprocessing script was not preserved, so this code is intentionally described as a **reconstruction**, not as the original source file.
+
+The scientific choices that are recoverable from the frozen artifacts are encoded directly:
+
+- ICES DATRAS **Q1** CPUE-per-length-per-haul data are used for survey biomass.
+- FishBase length-weight coefficients use total length in centimeters and \`W = a L^b\` in grams. DATRAS millimeter length classes are converted to centimeters before applying the formula.
+- Species biomass is reconstructed per haul in kg/hour and averaged over **all valid Q1 hauls** in an area-year; valid hauls where the species is absent therefore contribute zero.
+- ICES nominal catch divisions map to DATRAS areas as \`27.4a -> {1,3}\`, \`27.4b -> {2,4,7}\`, \`27.4c -> {5,6}\`.
+- Historical Nominal Catches are used through 2005 and Official Nominal Catches from 2006 onward. The frozen panel identifies the latter source as \`official_2006_2024\`.
+- Historical \`<0.5\` catch cells are represented by \`0.25\` tonnes. Official confidential \`0 c\` cells are retained as zero in the reported series and flagged; the strict aggregate is missing when a confidential cell occurs.
+- SST uses **ERSSTv6** over a fixed DATRAS survey footprint. The footprint comprises the Q1 statistical rectangles observed in areas 1-7; each rectangle is represented by its mean haul location and weighted in proportion to \`cos(latitude)\` within area.
+- Biomass in year \`r\` is aligned with annual catch and SST from year \`r-1\` for the forecasting inputs.
+- The final panel screen uses development-period information only: over 1983-2018, catch coverage must be at least 90%, SST must be complete, and each series must have at least five positive-biomass years and five positive-catch years. The frozen study retains 224 of 273 candidate species-area series.
+
+## What is and is not distributed
+
+The raw DATRAS, ICES catch, ERSST, and FishBase-derived coefficient files are third-party data and are **not** redistributed here. Obtain them from their original providers and keep their original terms/licences. In particular, provide a local FishBase coefficient CSV with columns \`Species\`, \`FishBase a\`, and \`FishBase b\`; the exact 39-species coefficient table used in the study is not relicensed under this repository's MIT licence.
+
+The frozen full analysis panel is also not distributed. Its SHA-256 remains the publication verification target:
+
+\`810f9f6ce0506c6204a064c4e34e83a59a4046a70975dbec483c85c911f6cda4\`
+
+The legacy panel additionally contains \`sst_damir_point_ersst_c\`, an auxiliary point-SST diagnostic that is not used by the released forecasting code. Its exact original point definitions were not preserved in the archived preprocessing notes, so the reconstructed pipeline focuses on the \`sst_footprint_c\` field actually used by FoCAST. Consequently, a newly reconstructed CSV is not expected to be byte-identical to the legacy full panel merely because the experiment-used fields match.
+
+## Inputs
+
+Typical local files from the original study were:
+
+\`\`\`text
+raw/
+  datras_q1_cpue.zip
+  datras_unaggregated_trawl.zip
+  HistoricalLandings1950-2010.zip
+  OfficialNominalCatches.zip
+  ersst.v6.1850-last.nc
+  fishbase_biomass_coefficients_39_species.csv
+\`\`\`
+
+DATRAS CPUE input is expected to contain the standard CPUE-per-length-per-haul fields, including Survey, Year, Quarter, Area, SubArea/statistical rectangle, haul identifiers, shoot latitude/longitude, Species, length class, and CPUE number per hour. The archived study also contained a separate **Unaggregated trawl and biological information** download; pass it with \`--haul-data\` so all valid Q1 hauls, including zero-catch hauls that may be absent from a species-length table, contribute to the biomass denominator and SST footprint. If \`--haul-data\` is omitted, the CPUE table is used as the haul inventory. The scripts accept common ICES column-name variants.
+
+## Run the preprocessing
+
+Install the extra preprocessing dependencies:
+
+\`\`\`bash
+pip install -r preprocessing/requirements.txt
+\`\`\`
+
+From the repository root:
+
+\`\`\`bash
+python -m preprocessing.build_biomass \
+  --datras raw/datras_q1_cpue.zip \
+  --haul-data raw/datras_unaggregated_trawl.zip \
+  --coefficients raw/fishbase_biomass_coefficients_39_species.csv \
+  --out-biomass outputs/preprocessing/biomass.csv \
+  --out-footprint outputs/preprocessing/sst_footprint.csv
+
+python -m preprocessing.build_catch \
+  --historical raw/HistoricalLandings1950-2010.zip \
+  --official raw/OfficialNominalCatches.zip \
+  --out outputs/preprocessing/catch.csv
+
+python -m preprocessing.build_sst \
+  --ersst raw/ersst.v6.1850-last.nc \
+  --footprint outputs/preprocessing/sst_footprint.csv \
+  --out outputs/preprocessing/sst.csv
+
+python -m preprocessing.build_panel \
+  --biomass outputs/preprocessing/biomass.csv \
+  --catch outputs/preprocessing/catch.csv \
+  --sst outputs/preprocessing/sst.csv \
+  --out outputs/preprocessing/modeling_panel_reconstructed.csv \
+  --screen-out outputs/preprocessing/panel_screen.csv
+\`\`\`
+
+\`build_panel\` asserts that the frozen rules retain 224 series. If an updated upstream source snapshot or a naming mismatch changes the screen, it fails rather than silently producing a different experimental panel. Use \`--no-assert-series-count\` only for diagnosis.
+
+## Verification
+
+If you have the exact frozen publication panel locally:
+
+\`\`\`bash
+python -m preprocessing.verify_panel data/modeling_panel_main_224series_1983_2024.csv
+\`\`\`
+
+For a reconstructed panel, compare the shared experiment-used fields numerically against the frozen panel:
+
+\`\`\`bash
+python -m preprocessing.verify_panel \
+  outputs/preprocessing/modeling_panel_reconstructed.csv \
+  --reference data/modeling_panel_main_224series_1983_2024.csv
+\`\`\`
+
+The verifier reports the exact SHA-256 match separately from structural and shared-field equality.
+
+## Reconstructed ERSST step
+
+The preserved build workbook fixes the 169-rectangle footprint and its cosine-latitude weighting. The original standalone interpolation code itself was not preserved. \`build_sst.py\` therefore uses standard linear interpolation of monthly ERSSTv6 to each recovered footprint point followed by an unweighted monthly mean to annual SST and the frozen rectangle weighting. This is the one implementation detail in this directory that should be treated as reconstructed rather than recovered verbatim. If exact legacy-source files become available, validate this step with \`verify_panel.py\` before claiming byte-level reproduction.
