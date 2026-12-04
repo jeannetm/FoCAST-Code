@@ -105,3 +105,37 @@ def ensure_parent(path: str | Path) -> Path:
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
     return out
+
+
+def read_datras_exchange_hh(paths: Sequence[str | Path]) -> pd.DataFrame:
+    """Read the HH section from a DATRAS exchange-data CSV.
+
+    DATRAS exchange downloads concatenate record types, each with its own
+    header. The FoCAST source snapshot has an HH section followed by an HL
+    header and rows, so a normal one-header CSV read would misparse the HL
+    records as HH-shaped rows.
+    """
+    frames: list[pd.DataFrame] = []
+    for raw_path in paths:
+        path = Path(raw_path)
+        if path.suffix.lower() != ".csv":
+            raise ValueError(
+                f"Expected an extracted DATRAS exchange CSV for --haul-data, got {path}. "
+                "Extract the CSV member from any ZIP first."
+            )
+        second_header_line: int | None = None
+        with path.open("r", encoding="utf-8-sig", errors="replace") as fh:
+            for lineno, line in enumerate(fh, start=1):
+                if lineno > 1 and line.startswith("RecordType,"):
+                    second_header_line = lineno
+                    break
+        if second_header_line is None:
+            frame = pd.read_csv(path)
+        else:
+            frame = pd.read_csv(path, nrows=second_header_line - 2)
+        frame = frame[frame["RecordType"].astype(str).eq("HH")].copy()
+        frame["__source_file"] = path.name
+        frames.append(frame)
+    if not frames:
+        raise ValueError("No DATRAS HH records were read")
+    return pd.concat(frames, ignore_index=True, sort=False)
