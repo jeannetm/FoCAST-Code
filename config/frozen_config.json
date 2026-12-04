@@ -1,0 +1,63 @@
+{
+  "paper": "FoCAST: Counterfactual Explanations as Future Action Sequences for Time Series Forecasting",
+  "environment": {
+    "python": "3.11.18",
+    "neuralforecast": "3.3.0",
+    "torch": "2.14.1"
+  },
+  "forecasting": {
+    "models": ["NBEATSx", "NHITS", "TiDE", "GRU"],
+    "horizon": 3,
+    "input_size": 12,
+    "internal_validation_size": 6,
+    "max_steps": 1500,
+    "learning_rate": 0.001,
+    "val_check_steps": 50,
+    "early_stop_patience_steps": 10,
+    "local_scaler_type": "standard",
+    "development_origins": [2014, 2015],
+    "temporal_origins": [2018, 2019, 2020, 2021],
+    "frozen_seed_by_model": {
+      "NBEATSx": 2,
+      "NHITS": 1,
+      "TiDE": 2,
+      "GRU": 3
+    },
+    "tide_layernorm": false,
+    "catch_baseline": "persistence from the last fully observed annual catch at origin-1",
+    "sst_context": "damped Holt trend fitted through origin-1"
+  },
+  "counterfactual": {
+    "kappas": [0.125, 0.35, 0.65],
+    "difficulty_labels": {
+      "0.125": "easy",
+      "0.35": "medium",
+      "0.65": "hard"
+    },
+    "lambda_s": 0.25,
+    "catch_delta_bounds": [-1.05, 1.086],
+    "action_lower_bound_log1p": 0.0,
+    "target_tolerance": 1e-6,
+    "qa_tolerance": 0.0002,
+    "slsqp": {
+      "n_starts": 8,
+      "maxiter": 200,
+      "starts": "baseline plus fixed-seed scrambled Sobol"
+    },
+    "ga": {
+      "population_size": 64,
+      "tournament_size": 2,
+      "crossover": "simulated binary crossover",
+      "crossover_probability": 0.9,
+      "eta_c": 15.0,
+      "mutation": "polynomial mutation",
+      "mutation_probability_per_gene": 0.3333333333333333,
+      "eta_m": 20.0,
+      "elitism": 2,
+      "seeds": [1, 2, 3, 4, 5],
+      "budget_rule": "each GA replicate receives exactly the forward-model evaluation count used by the corresponding 8-start SLSQP case"
+    }
+  },
+  "historical_reference_period": [1983, 2014],
+  "final_case_count": 384
+}
