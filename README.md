@@ -153,7 +153,7 @@ The complete publication settings are recorded in `config/frozen_config.json`. K
 
 ## Reference results
 
-Small summary files under `results/` contain the values reported in the paper. The primary temporal experiment comprises 384 cases: 4 forecasting models x 4 forecast origins x 8 series x 3 target difficulties.
+Small summary files under `results/` contain key aggregate values reported in the paper. The primary temporal experiment comprises 384 cases: 4 forecasting models x 4 forecast origins x 8 series x 3 target difficulties.
 
 SLSQP obtains 277/384 valid counterfactuals (72.14%). Across five matched-budget GA seeds, mean validity is 71.82% with sample SD 0.29 percentage points. Complete case-level agreement between SLSQP and all five GA replicates occurs for 380/384 cases (98.96%), and the median GA objective gap relative to SLSQP is +0.69%.
 
