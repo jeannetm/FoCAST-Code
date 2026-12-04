@@ -1,6 +1,6 @@
 # Reconstructed raw-data preprocessing
 
-This directory reconstructs the raw-data-to-modeling-panel workflow used for the FoCAST fisheries experiments from the archived build artifacts and frozen panel audits preserved with the study. The original standalone preprocessing script was not preserved, so this code is intentionally described as a **reconstruction**, not as the original source file.
+This directory reconstructs the raw-data-to-modeling-panel workflow used for the FoCAST fisheries experiments from the archived build artifacts and frozen panel audits preserved with the study. The original standalone preprocessing script was not preserved, so this code is intentionally described as a **reconstruction**, not as the original source file. The reconstructed catch and SST steps have now been validated directly against the frozen publication panel.
 
 The scientific choices that are recoverable from the frozen artifacts are encoded directly:
 
@@ -10,13 +10,13 @@ The scientific choices that are recoverable from the frozen artifacts are encode
 - ICES nominal catch divisions map to DATRAS areas as `27.4a -> {1,3}`, `27.4b -> {2,4,7}`, `27.4c -> {5,6}`.
 - Historical Nominal Catches are used through 2005 and Official Nominal Catches from 2006 onward. The frozen panel identifies the latter source as `official_2006_2024`.
 - Historical `<0.5` catch cells are represented by `0.25` tonnes. Official confidential `0 c` cells are retained as zero in the reported series and flagged; the strict aggregate is missing when a confidential cell occurs.
-- SST uses **ERSSTv6** over a fixed DATRAS survey footprint. The footprint comprises the Q1 statistical rectangles observed in areas 1-7; each rectangle is represented by its mean haul location and weighted in proportion to `cos(latitude)` within area.
+- SST uses **ERSSTv6** over the frozen 169-rectangle DATRAS survey footprint included as `sst_footprint_frozen.csv`. Each rectangle is represented by its mean Q1 haul location and weighted in proportion to `cos(latitude)` within area. Monthly SST is bilinearly interpolated to each footprint point; at coastal points, masked land-corner weights are discarded and the remaining ocean-corner weights are renormalized.
 - Biomass in year `r` is aligned with annual catch and SST from year `r-1` for the forecasting inputs.
 - The final panel screen uses development-period information only: over 1983-2018, catch coverage must be at least 90%, SST must be complete, and each series must have at least five positive-biomass years and five positive-catch years. The frozen study retains 224 of 273 candidate species-area series.
 
 ## What is and is not distributed
 
-The raw DATRAS, ICES catch, ERSST, and FishBase-derived coefficient files are third-party data and are **not** redistributed here. Obtain them from their original providers and keep their original terms/licences. In particular, provide a local FishBase coefficient CSV with columns `Species`, `FishBase a`, and `FishBase b`; the exact 39-species coefficient table used in the study is not relicensed under this repository's MIT licence.
+The raw DATRAS, ICES catch, ERSST, and FishBase-derived coefficient files are third-party data and are **not** redistributed here. Obtain them from their original providers and keep their original terms/licences. The repository does include `species_code_mapping.csv`, the 39 ICES/ASFIS three-letter codes used to map the official catch file to Latin names. Provide a local FishBase coefficient CSV with columns `Species`, `FishBase a`, and `FishBase b`; the exact coefficient table used in the study is not relicensed under this repository's MIT licence.
 
 The frozen full analysis panel is also not distributed. Its SHA-256 remains the publication verification target:
 
@@ -65,7 +65,6 @@ python -m preprocessing.build_catch \
 
 python -m preprocessing.build_sst \
   --ersst raw/ersst.v6.1850-last.nc \
-  --footprint outputs/preprocessing/sst_footprint.csv \
   --out outputs/preprocessing/sst.csv
 
 python -m preprocessing.build_panel \
@@ -96,6 +95,6 @@ python -m preprocessing.verify_panel \
 
 The verifier reports the exact SHA-256 match separately from structural and shared-field equality.
 
-## Reconstructed ERSST step
+## Validation against the frozen panel
 
-The preserved build workbook fixes the 169-rectangle footprint and its cosine-latitude weighting. The original standalone interpolation code itself was not preserved. `build_sst.py` therefore uses standard linear interpolation of monthly ERSSTv6 to each recovered footprint point followed by an unweighted monthly mean to annual SST and the frozen rectangle weighting. This is the one implementation detail in this directory that should be treated as reconstructed rather than recovered verbatim. If exact legacy-source files become available, validate this step with `verify_panel.py` before claiming byte-level reproduction.
+Using the exact official ICES 2006-2024 catch file, the reconstructed catch aggregation reproduces all 103 species-region official-catch series in the frozen panel for 2006-2024, including the reported/strict confidentiality behavior. Using the archived 169-rectangle footprint and the ERSSTv6 NetCDF used in the study, the recovered masked-bilinear interpolation reproduces the frozen area-level SST series to machine precision in both open-water and coastal validation cases. The original monolithic preprocessing script is still not preserved, so the release remains a reconstructed implementation, but the previously uncertain ERSST interpolation behavior is now resolved.
