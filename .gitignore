@@ -5,3 +5,6 @@ __pycache__/
 outputs/
 neuralforecast_*_checkpoints/
 *.log
+.env
+.env.*
+data/modeling_panel_main_224series_1983_2024.csv
