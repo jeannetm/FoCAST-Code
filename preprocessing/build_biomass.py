@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .common import clean_text, ensure_parent, find_column, read_tables
+from .common import clean_text, ensure_parent, find_column, read_datras_exchange_hh, read_tables
 
 
 AREA_TO_REGION = {1: "a", 2: "b", 3: "a", 4: "b", 5: "c", 6: "c", 7: "b"}
@@ -83,7 +83,7 @@ def build_biomass(
     # and their locations. Otherwise fall back to the CPUE-length table itself.
     # This matters because a zero-catch haul may have no species-length row.
     if haul_paths:
-        h = read_tables(haul_paths)
+        h = read_datras_exchange_hh(haul_paths)
         hs = find_column(h, ["Survey"])
         hy = find_column(h, ["Year"])
         hq = find_column(h, ["Quarter"])
@@ -189,9 +189,9 @@ def build_biomass(
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Reconstruct DATRAS/FishBase biomass and the fixed SST footprint.")
-    p.add_argument("--datras", nargs="+", required=True, help="DATRAS CPUE-per-length CSV/ZIP file(s).")
+    p.add_argument("--datras", nargs="+", required=True, help="DATRAS CPUE per length per hour and swept area CSV/ZIP file(s).")
     p.add_argument("--coefficients", required=True, help="Local FishBase coefficient CSV with Species, FishBase a, FishBase b.")
-    p.add_argument("--haul-data", nargs="+", help="Optional DATRAS unaggregated haul/trawl file(s) used to enumerate all valid Q1 hauls.")
+    p.add_argument("--haul-data", nargs="+", help="Optional extracted DATRAS unaggregated exchange CSV (HH+HL) used to enumerate all valid Q1 hauls.")
     p.add_argument("--out-biomass", required=True)
     p.add_argument("--out-footprint", required=True)
     p.add_argument("--survey", default="NS-IBTS")
