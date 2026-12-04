@@ -1,6 +1,6 @@
 neuralforecast==3.3.0
 torch==2.14.1
-numpy
-pandas
-scipy
-statsmodels
+numpy>=1.26,<3.0
+pandas>=2.2,<3.0
+scipy>=1.17,<1.18
+statsmodels>=0.14,<0.15
