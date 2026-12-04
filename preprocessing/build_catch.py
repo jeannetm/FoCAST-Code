@@ -10,16 +10,10 @@ import pandas as pd
 from .common import clean_text, ensure_parent, find_column, parse_numeric_token, read_tables
 
 
-REGION_SUFFIX = {"4a": "a", "4b": "b", "4c": "c"}
-
-
 def _region(value: object) -> str | None:
-    text = str(value).lower().replace(" ", "").replace("_", "")
-    text = text.replace("ices", "").replace("division", "").replace("div.", "")
-    for suffix, region in REGION_SUFFIX.items():
-        if text.endswith(suffix) or text.endswith("27." + suffix) or text.endswith("27" + suffix):
-            return region
-    m = re.search(r"(?:27\.)?4([abc])$", text)
+    # ICES divisions may appear as 27.4.a, 27.4a, or similar punctuation variants.
+    text = re.sub(r"[^a-z0-9]+", "", str(value).strip().lower())
+    m = re.search(r"(?:27)?4([abc])$", text)
     return m.group(1) if m else None
 
 
@@ -39,7 +33,7 @@ def _to_long(df: pd.DataFrame) -> pd.DataFrame:
 
 def _prepare_source(df: pd.DataFrame, source: str, start_year: int, end_year: int) -> pd.DataFrame:
     long = _to_long(df)
-    species_col = find_column(long, ["Species", "ScientificName", "Scientific name", "Latin", "TaxonName"])
+    species_col = find_column(long, ["ScientificName", "Scientific name", "Latin", "TaxonName", "Species"])
     area_col = find_column(long, ["Area", "Division", "ICESArea", "Subarea"])
     country_col = find_column(long, ["Country", "CountryCode", "ReportingCountry", "Flag"], required=False)
 
