@@ -4,6 +4,8 @@ The publication code expects the frozen analysis panel at:
 
 `data/modeling_panel_main_224series_1983_2024.csv`
 
+This panel is not distributed with the repository. The checksum below is provided to verify that a local copy is the exact file used for the reported experiments.
+
 The file used for the reported experiments has SHA-256:
 
 `810f9f6ce0506c6204a064c4e34e83a59a4046a70975dbec483c85c911f6cda4`
@@ -31,6 +33,6 @@ The analysis panel was constructed from the public sources cited in the paper:
 - reported commercial catch;
 - ERSSTv5 sea-surface temperature.
 
-The raw-source-to-panel preprocessing pipeline is not included in this repository. The publication experiments begin from the frozen prepared panel above.
+The raw-source-to-panel preprocessing pipeline is not included in this repository. Consequently, the exact analysis panel cannot be reconstructed from this code release alone; the publication workflow begins from the frozen prepared panel above.
 
 The eight series used for counterfactual evaluation are listed in `selected_series.csv`.
