@@ -30,7 +30,7 @@ The analysis panel was constructed from the public sources cited in the paper:
 
 - ICES DATRAS Q1 trawl/length-frequency data for the biomass index;
 - FishBase species-specific length-weight coefficients;
-- reported commercial catch;
+- commercial catch from the ICES nominal catch datasets (Historical Nominal Catches 1950-2010 and Official Nominal Catches 2006-2021), using North Sea divisions 27.4a, 27.4b, and 27.4c;
 - ERSSTv5 sea-surface temperature.
 
 The raw-source-to-panel preprocessing pipeline is not included in this repository. Consequently, the exact analysis panel cannot be reconstructed from this code release alone; the publication workflow begins from the frozen prepared panel above.
