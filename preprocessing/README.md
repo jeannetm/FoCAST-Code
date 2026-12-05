@@ -30,10 +30,10 @@ Typical local files from the original study were:
 
 ```text
 raw/
-  datras_q1_cpue.zip
-  datras_unaggregated_trawl.zip
-  HistoricalLandings1950-2010.zip
-  OfficialNominalCatches.zip
+  CPUE per length per haul per hour_2026-10-20 10_50_01.csv.zip
+  Unaggregated trawl and biological information_2026-10-20 11_55_57.csv
+  ICES_1950-2010.csv
+  ICESCatchDataset2006-2024.csv
   ersst.v6.1850-last.nc
   fishbase_biomass_coefficients_39_species.csv
 ```
@@ -52,15 +52,15 @@ From the repository root:
 
 ```bash
 python -m preprocessing.build_biomass \
-  --datras raw/datras_q1_cpue.zip \
-  --haul-data raw/datras_unaggregated_trawl.zip \
+  --datras "raw/CPUE per length per haul per hour_2026-10-20 10_50_01.csv.zip" \
+  --haul-data "raw/Unaggregated trawl and biological information_2026-10-20 11_55_57.csv" \
   --coefficients raw/fishbase_biomass_coefficients_39_species.csv \
   --out-biomass outputs/preprocessing/biomass.csv \
   --out-footprint outputs/preprocessing/sst_footprint.csv
 
 python -m preprocessing.build_catch \
-  --historical raw/HistoricalLandings1950-2010.zip \
-  --official raw/OfficialNominalCatches.zip \
+  --historical raw/ICES_1950-2010.csv \
+  --official raw/ICESCatchDataset2006-2024.csv \
   --out outputs/preprocessing/catch.csv
 
 python -m preprocessing.build_sst \
@@ -99,11 +99,12 @@ The verifier reports the exact SHA-256 match separately from structural and shar
 
 The following source files were validated directly against the frozen publication panel:
 
-- ICES DATRAS unaggregated exchange CSV (HH+HL): SHA-256 `825531d7a3f28f78f85fb1ceadc861420cdda3cf9803bb0c0ed34633b06cbfee`
+- ICES DATRAS CPUE per length per haul per hour ZIP (`CPUE per length per haul per hour_2026-10-20 10_50_01.csv.zip`): SHA-256 `a6149f92a26b9c8de6e7806e6ae2b0e69b9c1bc247dfbf416177a66536c85267`
+- ICES DATRAS unaggregated exchange CSV (`Unaggregated trawl and biological information_2026-10-20 11_55_57.csv`, HH+HL): SHA-256 `825531d7a3f28f78f85fb1ceadc861420cdda3cf9803bb0c0ed34633b06cbfee`
 - ICES Historical Nominal Catches 1950-2010 CSV (`ICES_1950-2010.csv`): SHA-256 `48856ca0236b398b9a6d70490313c4882cdcc108fd92e1b323165426e0146291`
 - ICES Official Nominal Catches 2006-2024: SHA-256 `e30f8bb55130d91d2089f139628f3cf6ce678e7de0f5a89d9753f721de9b4b1c`
 - NOAA ERSSTv6 monthly NetCDF: SHA-256 `afe81239648e7ececb4bf85a5d0791bc824dd3624f6ac2d6e86bf756d47d8c73`
 
 ## Validation against the frozen panel
 
-Using the exact historical ICES 1950-2010 CSV, the reconstructed historical aggregation reproduces all 2,369 unique species-region-year catch values used in the panel for 1983-2005, all historical partial-data flags, and all 103 lagged 1982 catch values used by the 1983 panel rows. In this source, `-` denotes a reported zero, `.` denotes a missing country cell, and `<0.5` is represented by 0.25 tonnes. Using the exact official ICES 2006-2024 catch file, the reconstructed official aggregation reproduces all 103 species-region official-catch series in the frozen panel for 2006-2024, including the reported/strict confidentiality behavior. The validated DATRAS exchange snapshot reproduces the frozen 169-rectangle haul footprint exactly. For `DataType=C` records, where DATRAS already reports hourly length counts, a direct biomass spot-check reproduces all seven 1983 *Clupea harengus* area values exactly. Later exchange years mix reporting types (`C`, `R`, `P`), so the released biomass step deliberately expects DATRAS's standardized CPUE-per-length-per-hour product rather than reimplementing all exchange-to-CPUE rules. Using the archived footprint and the ERSSTv6 NetCDF used in the study, the recovered masked-bilinear interpolation reproduces the frozen area-level SST series to machine precision in both open-water and coastal validation cases.
+Using the exact historical ICES 1950-2010 CSV, the reconstructed historical aggregation reproduces all 2,369 unique species-region-year catch values used in the panel for 1983-2005, all historical partial-data flags, and all 103 lagged 1982 catch values used by the 1983 panel rows. In this source, `-` denotes a reported zero, `.` denotes a missing country cell, and `<0.5` is represented by 0.25 tonnes. Using the exact official ICES 2006-2024 catch file, the reconstructed official aggregation reproduces all 103 species-region official-catch series in the frozen panel for 2006-2024, including the reported/strict confidentiality behavior. The validated DATRAS exchange snapshot reproduces the frozen 169-rectangle haul footprint exactly, including every area-year valid-haul count. Using the exact standardized CPUE-per-length-per-hour ZIP together with the recovered FishBase coefficients and valid-haul denominator, the reconstructed biomass step reproduces all 9,408 frozen-panel biomass values to floating-point precision. It also reproduces every `n_positive_hauls` and `mean_positive_haul_kgph` value. The standardized CPUE product is therefore used directly rather than reimplementing DATRAS exchange-to-CPUE raising rules. Using the archived footprint and the ERSSTv6 NetCDF used in the study, the recovered masked-bilinear interpolation reproduces the frozen area-level SST series to machine precision in both open-water and coastal validation cases.
