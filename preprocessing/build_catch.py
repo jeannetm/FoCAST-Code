@@ -16,6 +16,8 @@ DEFAULT_SPECIES_MAP = Path(__file__).with_name("species_code_mapping.csv")
 def _region(value: object) -> str | None:
     # ICES divisions may appear as 27.4.a, 27.4a, or similar punctuation variants.
     text = re.sub(r"[^a-z0-9]+", "", str(value).strip().lower())
+    if text.endswith(("iva", "ivb", "ivc")):
+        return text[-1]
     m = re.search(r"(?:27)?4([abc])$", text)
     return m.group(1) if m else None
 
@@ -38,12 +40,14 @@ def _load_species_map(path: str | Path) -> pd.DataFrame:
     m = pd.read_csv(path)
     code_col = find_column(m, ["SpeciesCode", "Code", "ASFISCode", "Species"])
     latin_col = find_column(m, ["Latin", "ScientificName", "Scientific name"])
-    out = m[[code_col, latin_col]].copy()
-    out.columns = ["SpeciesCode", "Latin"]
+    hist_col = find_column(m, ["HistoricalName", "Historical name", "CommonName", "Common name"])
+    out = m[[code_col, latin_col, hist_col]].copy()
+    out.columns = ["SpeciesCode", "Latin", "HistoricalName"]
     out["SpeciesCode"] = clean_text(out["SpeciesCode"]).str.upper()
     out["Latin"] = clean_text(out["Latin"])
-    if out["SpeciesCode"].duplicated().any() or out["Latin"].duplicated().any():
-        raise ValueError("Species mapping must be one-to-one between ICES code and Latin name")
+    out["HistoricalName"] = clean_text(out["HistoricalName"])
+    if out["SpeciesCode"].duplicated().any() or out["Latin"].duplicated().any() or out["HistoricalName"].duplicated().any():
+        raise ValueError("Species mapping must be one-to-one across ICES code, historical name, and Latin name")
     return out
 
 
@@ -63,6 +67,9 @@ def _prepare_source(
     if scientific_col is not None:
         long["Latin"] = clean_text(long[scientific_col])
         long = long[long["Latin"].isin(species_map["Latin"])].copy()
+    elif source == "historical_1950_2010":
+        long["HistoricalName"] = clean_text(long[species_col])
+        long = long.merge(species_map, on="HistoricalName", how="inner", validate="many_to_one")
     else:
         long["SpeciesCode"] = clean_text(long[species_col]).str.upper()
         long = long.merge(species_map, on="SpeciesCode", how="inner", validate="many_to_one")
@@ -70,7 +77,15 @@ def _prepare_source(
     long["Region"] = long[area_col].map(_region)
     long["Year"] = pd.to_numeric(long["Year"], errors="coerce")
     long = long[long["Region"].notna() & long["Year"].between(start_year, end_year)].copy()
-    parsed = long["raw_value"].map(lambda v: parse_numeric_token(v, lt_half_value=0.25))
+    def parse_source_value(v: object) -> tuple[float, bool, bool]:
+        # In the historical ICES table, "-" denotes a reported zero while "."
+        # denotes a missing country cell. The frozen panel preserves that
+        # distinction; <0.5 is represented by 0.25 tonnes.
+        if source == "historical_1950_2010" and str(v).strip() in {"-", "--"}:
+            return 0.0, False, False
+        return parse_numeric_token(v, lt_half_value=0.25)
+
+    parsed = long["raw_value"].map(parse_source_value)
     long["value"] = parsed.map(lambda x: x[0])
     long["is_missing"] = parsed.map(lambda x: x[1])
     long["is_confidential"] = parsed.map(lambda x: x[2])
@@ -135,7 +150,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Reconstruct annual ICES nominal catch series used by FoCAST.")
     p.add_argument("--historical", nargs="+", required=True, help="HistoricalLandings1950-2010 CSV/ZIP file(s).")
     p.add_argument("--official", nargs="+", required=True, help="OfficialNominalCatches CSV/ZIP file(s), through 2024 for the frozen study.")
-    p.add_argument("--species-map", default=str(DEFAULT_SPECIES_MAP), help="ICES three-letter species-code to Latin-name mapping.")
+    p.add_argument("--species-map", default=str(DEFAULT_SPECIES_MAP), help="Mapping between official ICES codes, historical common names, and Latin names.")
     p.add_argument("--out", required=True)
     p.add_argument("--start-year", type=int, default=1982)
     p.add_argument("--end-year", type=int, default=2024)
