@@ -34,6 +34,7 @@ def build_biomass(
     coefficients_path: str,
     *,
     haul_paths: list[str] | None = None,
+    footprint_path: str | Path | None = None,
     survey: str = "NS-IBTS",
     quarter: int = 1,
     start_year: int = 1983,
@@ -87,23 +88,39 @@ def build_biomass(
         hs = find_column(h, ["Survey"])
         hy = find_column(h, ["Year"])
         hq = find_column(h, ["Quarter"])
-        ha = find_column(h, ["Area"])
+        ha = find_column(h, ["Area"], required=False)
         hlat = find_column(h, ["ShootLat", "Latitude", "Lat"])
         hlon = find_column(h, ["ShootLong", "ShootLon", "Longitude", "Lon"])
         hrect = find_column(h, ["SubArea", "StatRec", "StatisticalRectangle"])
+        hvalid = find_column(h, ["HaulVal", "HaulValid", "HaulValidity"], required=False)
         hship = find_column(h, ["Ship", "Vessel"], required=False)
         hgear = find_column(h, ["Gear"], required=False)
         hhaul = find_column(h, ["HaulNo", "Haul", "HaulNumber"], required=False)
         hdate = find_column(h, ["DateTime", "Datetime", "Date"], required=False)
         h[hy] = pd.to_numeric(h[hy], errors="coerce")
         h[hq] = pd.to_numeric(h[hq], errors="coerce")
+        if ha is None:
+            if footprint_path is None:
+                footprint_path = Path(__file__).with_name("sst_footprint_frozen.csv")
+            fp = pd.read_csv(footprint_path)
+            rect_to_area = (
+                fp[["StatRec", "Area"]]
+                .drop_duplicates()
+                .set_index("StatRec")["Area"]
+                .to_dict()
+            )
+            h["__Area"] = clean_text(h[hrect]).map(rect_to_area)
+            ha = "__Area"
         h[ha] = pd.to_numeric(h[ha], errors="coerce")
-        h = h[
+        keep = (
             clean_text(h[hs]).str.upper().eq(survey.upper())
             & h[hq].eq(quarter)
             & h[hy].between(start_year, end_year)
             & h[ha].isin(range(1, 8))
-        ].copy()
+        )
+        if hvalid is not None:
+            keep &= clean_text(h[hvalid]).str.upper().eq("V")
+        h = h[keep].copy()
         hparts = [hs, hy, hq]
         for optional in (hship, hgear, hhaul, hdate):
             if optional and optional not in hparts:
@@ -192,6 +209,7 @@ def main() -> None:
     p.add_argument("--datras", nargs="+", required=True, help="DATRAS CPUE per length per hour and swept area CSV/ZIP file(s).")
     p.add_argument("--coefficients", required=True, help="Local FishBase coefficient CSV with Species, FishBase a, FishBase b.")
     p.add_argument("--haul-data", nargs="+", help="Optional extracted DATRAS unaggregated exchange CSV (HH+HL) used to enumerate all valid Q1 hauls.")
+    p.add_argument("--footprint", default=str(Path(__file__).with_name("sst_footprint_frozen.csv")), help="Frozen StatRec-to-area footprint mapping used when HH data have no Area column.")
     p.add_argument("--out-biomass", required=True)
     p.add_argument("--out-footprint", required=True)
     p.add_argument("--survey", default="NS-IBTS")
@@ -200,7 +218,7 @@ def main() -> None:
     p.add_argument("--end-year", type=int, default=2024)
     args = p.parse_args()
     biomass, footprint = build_biomass(
-        args.datras, args.coefficients, haul_paths=args.haul_data, survey=args.survey, quarter=args.quarter,
+        args.datras, args.coefficients, haul_paths=args.haul_data, footprint_path=args.footprint, survey=args.survey, quarter=args.quarter,
         start_year=args.start_year, end_year=args.end_year,
     )
     biomass.to_csv(ensure_parent(args.out_biomass), index=False)
