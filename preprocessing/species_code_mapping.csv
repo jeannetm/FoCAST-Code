@@ -1,40 +1,40 @@
-SpeciesCode,Latin
-TSD,Alosa fallax
-CAA,Anarhichas lupus
-ARU,Argentina silus
-ARY,Argentina sphyraena
-USK,Brosme brosme
-GUU,Chelidonichthys lucerna
-HER,Clupea harengus
-LUM,Cyclopterus lumpus
-GUG,Eutrigla gurnardus
-COD,Gadus morhua
-WIT,Glyptocephalus cynoglossus
-PLA,Hippoglossoides platessoides
-HAL,Hippoglossus hippoglossus
-MEG,Lepidorhombus whiffiagonis
-DAB,Limanda limanda
-MON,Lophius piscatorius
-HAD,Melanogrammus aeglefinus
-WHG,Merlangius merlangus
-HKE,Merluccius merluccius
-WHB,Micromesistius poutassou
-LEM,Microstomus kitt
-LIN,Molva molva
-FLE,Platichthys flesus
-PLE,Pleuronectes platessa
-POL,Pollachius pollachius
-POK,Pollachius virens
-RJC,Raja clavata
-RJM,Raja montagui
-MAC,Scomber scombrus
-BLL,Scophthalmus rhombus
-SYC,Scyliorhinus canicula
-SOL,Solea solea
-SPR,Sprattus sprattus
-DGS,Squalus acanthias
-WEG,Trachinus draco
-HOM,Trachurus trachurus
-NOP,Trisopterus esmarkii
-BIB,Trisopterus luscus
-POD,Trisopterus minutus
+SpeciesCode,Latin,HistoricalName
+TSD,Alosa fallax,Twaite shad
+CAA,Anarhichas lupus,Atlantic wolffish
+ARU,Argentina silus,Greater argentine
+ARY,Argentina sphyraena,Argentine
+USK,Brosme brosme,Tusk(=Cusk)
+GUU,Chelidonichthys lucerna,Tub gurnard
+HER,Clupea harengus,Atlantic herring
+LUM,Cyclopterus lumpus,Lumpfish(=Lumpsucker)
+GUG,Eutrigla gurnardus,Grey gurnard
+COD,Gadus morhua,Atlantic cod
+WIT,Glyptocephalus cynoglossus,Witch flounder
+PLA,Hippoglossoides platessoides,Amer. plaice(=Long rough dab)
+HAL,Hippoglossus hippoglossus,Atlantic halibut
+MEG,Lepidorhombus whiffiagonis,Megrim
+DAB,Limanda limanda,Common dab
+MON,Lophius piscatorius,Angler(=Monk)
+HAD,Melanogrammus aeglefinus,Haddock
+WHG,Merlangius merlangus,Whiting
+HKE,Merluccius merluccius,European hake
+WHB,Micromesistius poutassou,Blue whiting(=Poutassou)
+LEM,Microstomus kitt,Lemon sole
+LIN,Molva molva,Ling
+FLE,Platichthys flesus,European flounder
+PLE,Pleuronectes platessa,European plaice
+POL,Pollachius pollachius,Pollack
+POK,Pollachius virens,Saithe(=Pollock)
+RJC,Raja clavata,Thornback ray
+RJM,Raja montagui,Spotted ray
+MAC,Scomber scombrus,Atlantic mackerel
+BLL,Scophthalmus rhombus,Brill
+SYC,Scyliorhinus canicula,Small-spotted catshark
+SOL,Solea solea,Common sole
+SPR,Sprattus sprattus,European sprat
+DGS,Squalus acanthias,Picked dogfish
+WEG,Trachinus draco,Greater weever
+HOM,Trachurus trachurus,Atlantic horse mackerel
+NOP,Trisopterus esmarkii,Norway pout
+BIB,Trisopterus luscus,Pouting(=Bib)
+POD,Trisopterus minutus,Poor cod
