@@ -33,7 +33,12 @@ def read_tables(paths: Sequence[str | Path], *, csv_members_only: bool = True) -
         suffix = path.suffix.lower()
         if suffix == ".zip":
             with zipfile.ZipFile(path) as zf:
-                members = [m for m in zf.namelist() if not m.endswith("/")]
+                members = [
+                    m for m in zf.namelist()
+                    if not m.endswith("/")
+                    and not m.startswith("__MACOSX/")
+                    and not Path(m).name.startswith("._")
+                ]
                 if csv_members_only:
                     members = [m for m in members if Path(m).suffix.lower() in {".csv", ".txt", ".tsv"}]
                 if not members:
